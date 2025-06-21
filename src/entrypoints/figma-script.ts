@@ -1,5 +1,5 @@
 import pWaitFor from "p-wait-for";
-import { log } from "@/lib/util";
+import { log, sha256 } from "@/lib/util";
 import { setIntervalAsync, clearIntervalAsync } from "set-interval-async";
 import { m2iMessenger } from "@/lib/messaging/m2i-messaging";
 
@@ -40,7 +40,10 @@ export default defineUnlistedScript(async () => {
     }
 
     try {
-      const newDocHash = await m2iMessenger.sendMessage("getDocHash", figma.fileKey!);
+      const json = await figma.currentPage.exportAsync({
+        format: "JSON_REST_V1",
+      });
+      const newDocHash = await sha256(JSON.stringify(json));
       if (newDocHash !== docHash) {
         log.debug("Document changed!");
         lastDocUpdateTs = Date.now();
