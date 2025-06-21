@@ -7,6 +7,14 @@ import { get } from "svelte/store";
 export default defineBackground(() => {
   log.info("Background script loaded");
 
+  browser.runtime.onInstalled.addListener(({ reason }) => {
+    if (reason === "install") {
+      chrome.tabs.create({
+        url: "https://go.skyfall.dev/figma-onboard",
+      });
+    }
+  });
+
   globalThis.addEventListener("error", onError);
   i2bMessenger.onMessage("error", async (message) => onError(message.data));
 
