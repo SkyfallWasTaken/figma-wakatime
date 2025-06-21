@@ -5,9 +5,6 @@
   import { log } from "@/lib/util";
   import { fade } from "svelte/transition";
 
-  import Check from "lucide-svelte/icons/check";
-  import X from "lucide-svelte/icons/x";
-
   let testing = $state(false);
   let passed = $state(false);
   let ran = $state(false);
@@ -56,7 +53,7 @@
       ? 'bg-primary text-primary-content'
       : ran && !passed
         ? 'bg-error text-error-content'
-        : 'bg-base-200'} w-full shadow-xl"
+        : 'border border-primary'} w-full {ran && 'shadow-xl'}"
     transition:fade={{ duration: 100 }}
   >
     <div class="p-5">
@@ -64,7 +61,7 @@
         <div class="card-title">Testing connection...</div>
         <p class="mt-2 text-base">Checking connection to WakaTime...</p>
       {:else if ran}
-        <h2 class="card-title">
+        <h2 class="card-title mb-2">
           {#if passed}
             <span>You're good to go!</span>
           {:else}
@@ -72,20 +69,13 @@
           {/if}
         </h2>
 
-        <p class="text-base mb-2">
+        <p class="text-base">
           {#if passed}
             You're ready to start tracking your Figma activity!
           {:else}
             Double check your configuration and try again.
           {/if}
         </p>
-
-        {#if passed}
-          <Check class="w-5 h-5 mr-1" />
-        {:else}
-          <X class="w-5 h-5 mr-1" />
-        {/if}
-        <p class="text-base">Sent WakaTime heartbeat</p>
       {:else}
         <div class="card-title">Initializing...</div>
         <p class="mt-2 text-base">Waiting for WakaTime configuration...</p>
