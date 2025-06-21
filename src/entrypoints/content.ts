@@ -2,7 +2,7 @@ import { m2iMessenger } from "@/lib/messaging/m2i-messaging";
 import { i2bMessenger } from "@/lib/messaging/i2b-messaging";
 import { log } from "@/lib/util";
 
-const watchPattern = new MatchPattern("*://*.figma.com/design/*")
+const watchPattern = new MatchPattern("*://*.figma.com/design/*");
 export default defineContentScript({
   matches: ["*://*.figma.com/*"],
   async main(ctx) {
@@ -12,12 +12,9 @@ export default defineContentScript({
       log.debug("I have a heartbeat! Yay!");
       return await i2bMessenger.sendMessage("emitHeartbeat", message.data);
     });
-    m2iMessenger.onMessage("getDocHash", async (message) => {
-      return await i2bMessenger.sendMessage("getDocHash", message.data);
-    });
 
     let injected = false;
-    ctx.addEventListener(window, 'wxt:locationchange', async ({ newUrl }) => {
+    ctx.addEventListener(window, "wxt:locationchange", async ({ newUrl }) => {
       log.debug(`Location changed to ${newUrl}`);
       const match = watchPattern.includes(newUrl);
       if (match && !injected) {
@@ -30,7 +27,7 @@ export default defineContentScript({
         injected = false;
       }
     });
-    ctx.addEventListener(window, 'error', async (event) => {
+    ctx.addEventListener(window, "error", async (event) => {
       return await i2bMessenger.sendMessage("error", event);
     });
   },

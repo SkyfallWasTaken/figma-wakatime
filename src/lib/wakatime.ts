@@ -1,6 +1,8 @@
 import { version } from "../../package.json";
 import { stripIndents } from "common-tags";
 import { base64Encode, log } from "@/lib/util";
+import { wakaQueue } from "@/lib/store";
+import { get } from "svelte/store";
 
 function getOS(): string {
   const userAgent = navigator.userAgent.toLowerCase();
@@ -40,8 +42,16 @@ export interface PartialHeartbeat {
   lines?: number;
 }
 
+// TODO: I feel like this isn't idiomatic?
+function getQueue() {
+  return JSON.parse(get(wakaQueue)!) as PartialHeartbeat[];
+}
+
+function setQueue(heartbeats: PartialHeartbeat[]) {
+  wakaQueue.set(JSON.stringify(heartbeats));
+}
+
 export default class WakaTime {
-  private queue: PartialHeartbeat[] = [];
   private baseInterval = 10000; // 10 seconds
   private maxInterval = 300000; // 5 minutes
   private currentInterval = 10000;
@@ -99,13 +109,14 @@ export default class WakaTime {
 
   emitHeartbeat(partialHeartbeat: PartialHeartbeat) {
     log.debug(`Queuing heartbeat for \`${partialHeartbeat.entity}\``);
-    this.queue.push(partialHeartbeat);
+    setQueue([...getQueue(), partialHeartbeat]);
   }
 
   startFlushingHeartbeats() {
     const scheduleNextFlush = (delay: number) => {
       setTimeout(async () => {
-        if (this.queue.length === 0) {
+        const queue = getQueue();
+        if (queue.length === 0) {
           // Reset backoff on success with empty queue
           this.currentInterval = this.baseInterval;
           this.retryCount = 0;
@@ -113,14 +124,14 @@ export default class WakaTime {
           return;
         }
 
-        log.debug(`${this.queue.length} heartbeats in queue.`);
+        log.debug(`${queue.length} heartbeats in queue.`);
 
         try {
           // WakaTime has a limit of 25 heartbeats per request
-          const heartbeatsToSend = this.queue.slice(0, 25);
+          const heartbeatsToSend = queue.slice(0, 25);
           await this.trySendHeartbeats(heartbeatsToSend);
           log.debug(`Flushed ${heartbeatsToSend.length} heartbeats.`);
-          this.queue = this.queue.slice(heartbeatsToSend.length);
+          setQueue(queue.slice(heartbeatsToSend.length));
 
           // Reset backoff on success
           this.currentInterval = this.baseInterval;
