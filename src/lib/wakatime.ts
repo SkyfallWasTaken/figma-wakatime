@@ -2,7 +2,6 @@ import { version } from "../../package.json";
 import { stripIndents } from "common-tags";
 import { base64Encode, log } from "@/lib/util";
 import { wakaQueue } from "@/lib/store";
-import { get } from "svelte/store";
 
 function getOS(): string {
   const userAgent = navigator.userAgent.toLowerCase();
@@ -42,10 +41,8 @@ export interface PartialHeartbeat {
   lines?: number;
 }
 
-// TODO: I feel like this isn't idiomatic?
-function getQueue() {
-  return JSON.parse(get(wakaQueue)!) as PartialHeartbeat[];
-}
+let queue: PartialHeartbeat[] = [];
+wakaQueue.subscribe((val) => (queue = val && JSON.parse(val)));
 
 function setQueue(heartbeats: PartialHeartbeat[]) {
   wakaQueue.set(JSON.stringify(heartbeats));
@@ -109,13 +106,12 @@ export default class WakaTime {
 
   emitHeartbeat(partialHeartbeat: PartialHeartbeat) {
     log.debug(`Queuing heartbeat for \`${partialHeartbeat.entity}\``);
-    setQueue([...getQueue(), partialHeartbeat]);
+    setQueue([...queue, partialHeartbeat]);
   }
 
   startFlushingHeartbeats() {
     const scheduleNextFlush = (delay: number) => {
       setTimeout(async () => {
-        const queue = getQueue();
         if (queue.length === 0) {
           // Reset backoff on success with empty queue
           this.currentInterval = this.baseInterval;
